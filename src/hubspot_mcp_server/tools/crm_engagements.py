@@ -184,11 +184,8 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
         properties: list[str] | None = None,
         associations: list[str] | None = None,
         archived: bool = False,
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
     ) -> dict[str, Any]:
-        f"""List HubSpot {_label_plural}.
+        f"""List HubSpot {label_plural}.
 
         Args:
             limit: Maximum number of results (default 10, max 100).
@@ -198,7 +195,7 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
             archived: Whether to return only archived records.
 
         Returns:
-            Paginated list of {_label_plural}.
+            Paginated list of {label_plural}.
         """
         params: dict[str, Any] = {"limit": limit, "archived": archived}
         if after:
@@ -209,7 +206,7 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
             params["associations"] = ",".join(associations)
         try:
             client = get_client()
-            return await client.get(_base, params=params)  # type: ignore[return-value]
+            return await client.get(base, params=params)  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -232,21 +229,17 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
         properties: list[str] | None = None,
         associations: list[str] | None = None,
         archived: bool = False,
-        *,
-        _base: str = base,
-        _id_param: str = id_param,
-        _label: str = label,
     ) -> dict[str, Any]:
-        f"""Get a HubSpot {_label} by its {_id_param}.
+        f"""Get a HubSpot {label} by its {id_param}.
 
         Args:
-            id: The {_id_param} of the {_label} to retrieve.
+            id: The {id_param} of the {label} to retrieve.
             properties: List of property names to include.
             associations: List of association types to include.
             archived: Whether to retrieve archived record.
 
         Returns:
-            The {_label} record.
+            The {label} record.
         """
         params: dict[str, Any] = {"archived": archived}
         if properties:
@@ -255,7 +248,7 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
             params["associations"] = ",".join(associations)
         try:
             client = get_client()
-            return await client.get(f"{_base}/{id}", params=params)  # type: ignore[return-value]
+            return await client.get(f"{base}/{id}", params=params)  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -275,17 +268,14 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     async def _create(
         properties: dict[str, str],
         associations: list[dict[str, Any]] | None = None,
-        *,
-        _base: str = base,
-        _label: str = label,
     ) -> dict[str, Any]:
-        f"""Create a HubSpot {_label}."""
+        f"""Create a HubSpot {label}."""
         body: dict[str, Any] = {"properties": properties}
         if associations:
             body["associations"] = associations
         try:
             client = get_client()
-            return await client.post(_base, json=body)  # type: ignore[return-value]
+            return await client.post(base, json=body)  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -302,23 +292,19 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     async def _update(
         id: str,
         properties: dict[str, str],
-        *,
-        _base: str = base,
-        _id_param: str = id_param,
-        _label: str = label,
     ) -> dict[str, Any]:
-        f"""Update a HubSpot {_label}.
+        f"""Update a HubSpot {label}.
 
         Args:
-            id: The {_id_param} of the {_label} to update.
+            id: The {id_param} of the {label} to update.
             properties: Dictionary of property name → value pairs to update.
 
         Returns:
-            The updated {_label} record.
+            The updated {label} record.
         """
         try:
             client = get_client()
-            return await client.patch(f"{_base}/{id}", json={"properties": properties})  # type: ignore[return-value]
+            return await client.patch(f"{base}/{id}", json={"properties": properties})  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -335,16 +321,11 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     @mcp.tool(name=f"hubspot_{obj_type}_delete")
     async def _delete(
         id: str,
-        *,
-        _base: str = base,
-        _id_param: str = id_param,
-        _label: str = label,
-        _delete_warning: str = delete_warning,
     ) -> dict[str, Any]:
-        f"""Delete (archive) a HubSpot {_label}."""
+        f"""Delete (archive) a HubSpot {label}."""
         try:
             client = get_client()
-            result = await client.delete(f"{_base}/{id}")
+            result = await client.delete(f"{base}/{id}")
             return result or {"status": "deleted"}  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
@@ -366,11 +347,8 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
         properties: list[str] | None = None,
         limit: int = 10,
         after: str | None = None,
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
     ) -> dict[str, Any]:
-        f"""Search HubSpot {_label_plural} using filter groups.
+        f"""Search HubSpot {label_plural} using filter groups.
 
         Args:
             filter_groups: List of filter group objects. Each group has a
@@ -382,7 +360,7 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
             after: Cursor for pagination.
 
         Returns:
-            Search results with matching {_label_plural}.
+            Search results with matching {label_plural}.
         """
         body: dict[str, Any] = {"filterGroups": filter_groups, "limit": limit}
         if sorts:
@@ -393,7 +371,7 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
             body["after"] = after
         try:
             client = get_client()
-            return await client.post(f"{_base}/search", json=body)  # type: ignore[return-value]
+            return await client.post(f"{base}/search", json=body)  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -415,22 +393,19 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     @mcp.tool(name=f"hubspot_{obj_type}_batch_create")
     async def _batch_create(
         inputs: list[dict[str, Any]],
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
     ) -> dict[str, Any]:
-        f"""Batch-create HubSpot {_label_plural}.
+        f"""Batch-create HubSpot {label_plural}.
 
         Args:
             inputs: List of objects, each with a ``properties`` dict
                 (and optional ``associations`` list).
 
         Returns:
-            Batch result with created {_label_plural}.
+            Batch result with created {label_plural}.
         """
         try:
             client = get_client()
-            return await client.post(f"{_base}/batch/create", json={"inputs": inputs})  # type: ignore[return-value]
+            return await client.post(f"{base}/batch/create", json={"inputs": inputs})  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -448,25 +423,22 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     async def _batch_read(
         inputs: list[dict[str, str]],
         properties: list[str] | None = None,
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
     ) -> dict[str, Any]:
-        f"""Batch-read HubSpot {_label_plural} by ID.
+        f"""Batch-read HubSpot {label_plural} by ID.
 
         Args:
             inputs: List of objects each containing an ``id`` key.
             properties: Optional list of property names to return.
 
         Returns:
-            Batch result with requested {_label_plural}.
+            Batch result with requested {label_plural}.
         """
         body: dict[str, Any] = {"inputs": inputs}
         if properties:
             body["properties"] = properties
         try:
             client = get_client()
-            return await client.post(f"{_base}/batch/read", json=body)  # type: ignore[return-value]
+            return await client.post(f"{base}/batch/read", json=body)  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -483,21 +455,18 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     @mcp.tool(name=f"hubspot_{obj_type}_batch_update")
     async def _batch_update(
         inputs: list[dict[str, Any]],
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
     ) -> dict[str, Any]:
-        f"""Batch-update HubSpot {_label_plural}.
+        f"""Batch-update HubSpot {label_plural}.
 
         Args:
             inputs: List of objects, each with ``id`` and ``properties`` dict.
 
         Returns:
-            Batch result with updated {_label_plural}.
+            Batch result with updated {label_plural}.
         """
         try:
             client = get_client()
-            return await client.post(f"{_base}/batch/update", json={"inputs": inputs})  # type: ignore[return-value]
+            return await client.post(f"{base}/batch/update", json={"inputs": inputs})  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
@@ -513,15 +482,11 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     @mcp.tool(name=f"hubspot_{obj_type}_batch_archive")
     async def _batch_archive(
         inputs: list[dict[str, str]],
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
-        _delete_warning: str = delete_warning,
     ) -> dict[str, Any]:
-        f"""Batch-archive (delete) HubSpot {_label_plural}."""
+        f"""Batch-archive (delete) HubSpot {label_plural}."""
         try:
             client = get_client()
-            result = await client.post(f"{_base}/batch/archive", json={"inputs": inputs})
+            result = await client.post(f"{base}/batch/archive", json={"inputs": inputs})
             return result or {"status": "archived"}  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
@@ -539,11 +504,8 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
     @mcp.tool(name=f"hubspot_{obj_type}_batch_upsert")
     async def _batch_upsert(
         inputs: list[dict[str, Any]],
-        *,
-        _base: str = base,
-        _label_plural: str = label_plural,
     ) -> dict[str, Any]:
-        f"""Batch-upsert HubSpot {_label_plural}.
+        f"""Batch-upsert HubSpot {label_plural}.
 
         Creates records that don't exist and updates those that do
         (matched by a unique identifier in each input).
@@ -553,11 +515,11 @@ def _register_engagement_tools(cfg: dict[str, Any]) -> None:
                 an ``id`` or ``idProperty`` for matching.
 
         Returns:
-            Batch result with upserted {_label_plural}.
+            Batch result with upserted {label_plural}.
         """
         try:
             client = get_client()
-            return await client.post(f"{_base}/batch/upsert", json={"inputs": inputs})  # type: ignore[return-value]
+            return await client.post(f"{base}/batch/upsert", json={"inputs": inputs})  # type: ignore[return-value]
         except HubSpotError as e:
             return {"error": str(e), "status_code": e.status_code}
 
