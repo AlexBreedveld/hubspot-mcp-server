@@ -63,7 +63,6 @@ CRM_OBJECTS: list[tuple[str, str, str, bool, bool, bool]] = [
         False,
     ),
     ("feedback_submissions", "feedback_submissions", "HubSpot feedback/survey submissions", False, False, True),
-    ("goal_targets", "goal_targets", "HubSpot goal targets", False, False, False),
     ("deal_splits", "deal_splits", "HubSpot deal splits (batch read/upsert only)", False, False, False),
 ]
 
