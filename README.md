@@ -25,6 +25,61 @@ This server exposes HubSpot's full API surface as MCP tools, enabling AI assista
 | **Events** | Timeline events, behavioral events |
 | **Webhooks** | Webhook subscriptions and settings |
 
+## Tool Modes
+
+The server supports two tool modes, controlled by the `HUBSPOT_TOOL_MODE` environment variable:
+
+| Mode | Tools | Best For |
+|---|---|---|
+| `consolidated` (default) | 10 proxy tools | Open WebUI, token-limited clients |
+| `legacy` | ~679 individual tools | Full granularity, clients that can handle many tools |
+
+**Consolidated mode** groups related API operations into a small number of proxy tools (e.g., one `hubspot_crm` tool handles contacts, companies, deals, tickets, and custom objects). This dramatically reduces token usage in the tool listing, making it ideal for web-based clients like Open WebUI.
+
+**Legacy mode** exposes every HubSpot API operation as its own tool, giving maximum granularity at the cost of a very large tool listing.
+
+## Transport
+
+The server transport is controlled by the `HUBSPOT_TRANSPORT` environment variable:
+
+| Value | Description |
+|---|---|
+| `streamable-http` (default) | HTTP-based transport for Open WebUI and similar clients |
+| `stdio` | Standard I/O transport for Claude Desktop and local CLI usage |
+
+### Running as Streamable HTTP (Open WebUI)
+
+```bash
+export HUBSPOT_APP_TOKEN="pat-na1-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+export HUBSPOT_MCP_TOKEN="your-secret-bearer-token"  # protects the MCP endpoint
+export HUBSPOT_TRANSPORT="streamable-http"   # default, can be omitted
+export HUBSPOT_TOOL_MODE="consolidated"      # default, can be omitted
+hubspot-mcp-server
+```
+
+Then in Open WebUI: **Admin Settings → External Tools → + Add Server**, set Type to **MCP (Streamable HTTP)**, URL to `http://<host>:8000/mcp`, Auth to **Bearer**, and Key to `your-secret-bearer-token`.
+
+### Running as stdio (Claude Desktop / local)
+
+```bash
+export HUBSPOT_APP_TOKEN="pat-na1-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+export HUBSPOT_TRANSPORT="stdio"
+export HUBSPOT_TOOL_MODE="legacy"            # or "consolidated"
+hubspot-mcp-server
+```
+
+### Environment Variables Summary
+
+| Variable | Default | Description |
+|---|---|---|
+| `HUBSPOT_APP_TOKEN` | *(required)* | HubSpot Private App token for HubSpot API calls |
+| `HUBSPOT_MCP_TOKEN` | *(optional)* | Bearer token to protect the MCP endpoint (Streamable HTTP only) |
+| `HUBSPOT_TRANSPORT` | `streamable-http` | MCP transport: `streamable-http` or `stdio` |
+| `HUBSPOT_TOOL_MODE` | `consolidated` | Tool loading mode: `consolidated` or `legacy` |
+| `HUBSPOT_MCP_HOST` | `0.0.0.0` | Host to bind the HTTP server to |
+| `HUBSPOT_MCP_PORT` | `8000` | Port for the HTTP server |
+| `HUBSPOT_MCP_SERVER_URL` | `http://{host}:{port}` | Public URL of the server (used in auth metadata) |
+
 ## Setup
 
 ### 1. Install
@@ -78,7 +133,9 @@ Add to your Claude Desktop configuration (`claude_desktop_config.json`):
       "command": "python",
       "args": ["-m", "hubspot_mcp_server"],
       "env": {
-        "HUBSPOT_APP_TOKEN": "pat-na1-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+        "HUBSPOT_APP_TOKEN": "pat-na1-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        "HUBSPOT_TRANSPORT": "stdio",
+        "HUBSPOT_TOOL_MODE": "consolidated"
       }
     }
   }
@@ -98,9 +155,23 @@ Add to your Claude Desktop configuration (`claude_desktop_config.json`):
 
 ## Authentication
 
-This server uses HubSpot Private App tokens for authentication. The token is passed as a Bearer token in the `Authorization` header for all API requests.
+### HubSpot API Authentication
+
+This server uses HubSpot Private App tokens to authenticate with the HubSpot API. The token is passed as a Bearer token in the `Authorization` header for all API requests.
 
 **Required:** Set the `HUBSPOT_APP_TOKEN` environment variable before starting the server. The server will raise an error when a tool is first called if the token is not configured.
+
+### MCP Endpoint Authentication (Bearer Token)
+
+When using Streamable HTTP transport, you can protect the MCP endpoint with bearer token authentication per the MCP specification. Set `HUBSPOT_MCP_TOKEN` to require all MCP clients to send a matching `Authorization: Bearer <token>` header.
+
+```bash
+export HUBSPOT_MCP_TOKEN="your-secret-bearer-token"
+```
+
+When set, requests without a valid bearer token receive a `401 Unauthorized` response with a `WWW-Authenticate: Bearer` header. When not set, the endpoint accepts unauthenticated requests.
+
+This is ignored for `stdio` transport (which doesn't use HTTP).
 
 ### Required Scopes
 
