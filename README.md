@@ -199,4 +199,4 @@ python -m hubspot_mcp_server
 
 ## License
 
-MIT
+GPLv3
